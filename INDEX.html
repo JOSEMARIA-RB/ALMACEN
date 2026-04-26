@@ -1,0 +1,323 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Package, 
+  ClipboardList, 
+  Truck, 
+  Plus, 
+  Upload, 
+  Search, 
+  CheckCircle, 
+  AlertTriangle, 
+  Smartphone,
+  ArrowLeft,
+  MapPin,
+  Save,
+  Users,
+  Eye,
+  Repeat,
+  ArrowRightLeft,
+  Factory,
+  CheckSquare,
+  Square,
+  Send,
+  Info,
+  PlusCircle,
+  XCircle,
+  Warehouse
+} from 'lucide-react';
+
+// --- DATOS INICIALES ---
+const initialStock = [
+  { id: 's1', concepto: 'BASE REG.0.80', total: 4087, enEvento: 440 },
+  { id: 's2', concepto: 'TARIMAS 2.07 (NUEVAS)', total: 536, enEvento: 536 },
+  { id: 's3', concepto: 'VIGA EV 2.07', total: 1200, enEvento: 284 },
+  { id: 's4', concepto: 'COLLARINES SUELTOS', total: 513, enEvento: 6 },
+  { id: 's5', concepto: 'CONEJITOS', total: 1400, enEvento: 16 },
+];
+
+const initialOrders = [
+  {
+    id: 'ord-almeria',
+    eventName: 'SOLAZO FEST 2026',
+    location: 'Almería',
+    province: 'Almería',
+    date: '2026-04-30',
+    status: 'en_evento',
+    zones: ['STG', 'FOH', 'VIP'],
+    items: [
+      { id: 'i1', concepto: 'BASE REG.0.80', requestedTotal: 440, origin: 'Almacén' },
+      { id: 'i2', concepto: 'TARIMAS 2.07 (NUEVAS)', requestedTotal: 536, origin: 'Almacén' },
+      { id: 'i3', concepto: 'VIGA EV 2.07', requestedTotal: 284, origin: 'Almacén' },
+    ]
+  }
+];
+
+export default function App() {
+  const [view, setView] = useState('dashboard'); 
+  const [orders, setOrders] = useState(initialOrders);
+  const [stock, setStock] = useState(initialStock);
+  const [currentOrder, setCurrentOrder] = useState(null);
+  const [isAddingMaterial, setIsAddingMaterial] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // --- COMPONENTE: GESTIÓN DE AMPLIACIÓN Y LOGÍSTICA ---
+  const LogisticManagement = ({ order }) => {
+    const [localItems, setLocalItems] = useState(order.items);
+
+    const addExtraMaterial = (product) => {
+      const newItem = {
+        id: `extra-${Date.now()}`,
+        concepto: product.concepto,
+        requestedTotal: 1,
+        origin: 'Almacén', // Default
+        isExtra: true,
+        status: 'pending_confirmation'
+      };
+      setLocalItems([...localItems, newItem]);
+      setIsAddingMaterial(false);
+    };
+
+    const updateItem = (id, field, value) => {
+      setLocalItems(localItems.map(item => item.id === id ? { ...item, [field]: value } : item));
+    };
+
+    const removeItem = (id) => {
+      setLocalItems(localItems.filter(item => item.id !== id));
+    };
+
+    const handleConfirmLogistics = () => {
+      const updatedOrders = orders.map(o => o.id === order.id ? { ...o, items: localItems } : o);
+      setOrders(updatedOrders);
+      alert("Configuración de logística y ampliaciones guardada correctamente.");
+    };
+
+    return (
+      <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+        {/* Cabecera de Acción */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl border shadow-sm">
+          <div>
+            <h2 className="text-2xl font-black flex items-center gap-2">
+              <Truck className="text-blue-600" /> Plan de Carga & Ampliación
+            </h2>
+            <p className="text-slate-500 text-sm italic">{order.eventName} - {order.location}</p>
+          </div>
+          <button 
+            onClick={() => setIsAddingMaterial(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg transition-all active:scale-95"
+          >
+            <PlusCircle size={20} /> Añadir Material Extra
+          </button>
+        </div>
+
+        {/* Tabla de Conteo Dinámica */}
+        <div className="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-900 text-white text-[10px] uppercase tracking-widest">
+              <tr>
+                <th className="p-4">Material</th>
+                <th className="p-4 text-center">Cantidad</th>
+                <th className="p-4">Origen del Material</th>
+                <th className="p-4 text-center">Estado</th>
+                <th className="p-4 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              {localItems.map((item) => (
+                <tr key={item.id} className={`border-b hover:bg-slate-50 transition-colors ${item.isExtra ? 'bg-amber-50/50' : ''}`}>
+                  <td className="p-4">
+                    <div className="flex flex-col">
+                      <span className="font-bold text-slate-800">{item.concepto}</span>
+                      {item.isExtra && <span className="text-[9px] text-amber-600 font-black uppercase tracking-tighter">Ampliación / Modificación</span>}
+                    </div>
+                  </td>
+                  <td className="p-4 text-center">
+                    <input 
+                      type="number"
+                      className="w-20 p-2 border rounded-lg text-center font-black bg-white"
+                      value={item.requestedTotal}
+                      onChange={(e) => updateItem(item.id, 'requestedTotal', e.target.value)}
+                    />
+                  </td>
+                  <td className="p-4">
+                    <select 
+                      className={`p-2 border rounded-lg font-bold text-xs w-full max-w-[180px] ${item.origin === 'Fabricante' ? 'border-purple-300 text-purple-700' : 'border-slate-200'}`}
+                      value={item.origin}
+                      onChange={(e) => updateItem(item.id, 'origin', e.target.value)}
+                    >
+                      <option value="Almacén">🏢 Almacén Central</option>
+                      <option value="Fabricante">🏭 Envío Directo Fabricante</option>
+                      <option value="Transferencia">🔄 Transferencia Directa Obra</option>
+                    </select>
+                  </td>
+                  <td className="p-4 text-center">
+                    {item.isExtra ? (
+                      <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-700 px-2 py-1 rounded-full text-[10px] font-bold">
+                        <AlertTriangle size={10} /> Pendiente Envío
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full text-[10px] font-bold">
+                        <CheckCircle size={10} /> En Conteo Original
+                      </span>
+                    )}
+                  </td>
+                  <td className="p-4 text-right">
+                    {item.isExtra && (
+                      <button onClick={() => removeItem(item.id)} className="text-red-400 hover:text-red-600">
+                        <XCircle size={20} />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Footer de Consola */}
+        <div className="flex justify-end gap-4">
+          <button 
+            onClick={() => setView('dashboard')}
+            className="px-6 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-200 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button 
+            onClick={handleConfirmLogistics}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-xl font-black flex items-center gap-2 shadow-xl shadow-emerald-200 transition-transform active:scale-95"
+          >
+            <Save size={20} /> Guardar y Notificar Operarios
+          </button>
+        </div>
+
+        {/* Modal de Búsqueda de Material Extra */}
+        {isAddingMaterial && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+              <div className="p-6 border-b">
+                <h3 className="text-xl font-black">Añadir Extra de Almacén</h3>
+                <div className="mt-4 relative">
+                  <Search className="absolute left-3 top-3 text-slate-400" size={18} />
+                  <input 
+                    type="text"
+                    placeholder="Buscar material..."
+                    className="w-full pl-10 pr-4 py-2.5 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="max-h-[300px] overflow-auto">
+                {stock.filter(s => s.concepto.toLowerCase().includes(searchTerm.toLowerCase())).map(product => (
+                  <button 
+                    key={product.id}
+                    onClick={() => addExtraMaterial(product)}
+                    className="w-full p-4 flex justify-between items-center hover:bg-blue-50 border-b last:border-0 transition-colors"
+                  >
+                    <div className="text-left">
+                      <p className="font-bold text-slate-700 text-sm">{product.concepto}</p>
+                      <p className="text-[10px] text-slate-400">Stock Central: {product.total}</p>
+                    </div>
+                    <Plus className="text-blue-500" size={18} />
+                  </button>
+                ))}
+              </div>
+              <div className="p-4 bg-slate-50 flex justify-end">
+                <button 
+                  onClick={() => setIsAddingMaterial(false)}
+                  className="px-4 py-2 text-sm font-bold text-slate-500"
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // --- VISTA DASHBOARD ---
+  const Dashboard = () => (
+    <div className="p-8 bg-slate-50 flex-1 overflow-auto">
+      <div className="flex justify-between items-center mb-10">
+        <h1 className="text-3xl font-black text-slate-900 uppercase italic tracking-tighter">Centro de Mando Logístico</h1>
+        <div className="flex items-center gap-3">
+          <div className="bg-white p-3 rounded-2xl shadow-sm border flex items-center gap-2">
+            <Warehouse size={18} className="text-blue-500" />
+            <span className="text-xs font-bold uppercase text-slate-500">Stock Córdoba OK</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {orders.map(order => (
+          <div key={order.id} className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl transition-all group">
+            <div className="flex justify-between items-start mb-6">
+              <div>
+                <h3 className="text-2xl font-black group-hover:text-blue-600 transition-colors">{order.eventName}</h3>
+                <p className="flex items-center gap-1 text-slate-400 text-xs font-bold uppercase mt-1">
+                  <MapPin size={12} /> {order.location}, {order.province}
+                </p>
+              </div>
+              <span className="bg-amber-100 text-amber-700 text-[10px] font-black px-3 py-1 rounded-full uppercase">
+                {order.status === 'en_evento' ? 'En Montaje' : 'Preparando'}
+              </span>
+            </div>
+            
+            <div className="flex gap-3">
+              <button 
+                onClick={() => { setCurrentOrder(order); setView('logistic_management'); }}
+                className="flex-1 bg-slate-900 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-slate-800 transition-all"
+              >
+                <Truck size={18} /> Gestionar Carga
+              </button>
+              <button 
+                className="w-12 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all"
+                title="Ampliar Conteo"
+                onClick={() => { setCurrentOrder(order); setView('logistic_management'); setIsAddingMaterial(true); }}
+              >
+                <PlusCircle size={24} />
+              </button>
+            </div>
+          </div>
+        ))}
+        
+        {/* Card Nuevo Pedido Rápido */}
+        <div className="border-4 border-dashed border-slate-200 rounded-3xl flex flex-col items-center justify-center p-8 text-slate-400 hover:border-blue-300 hover:text-blue-400 cursor-pointer transition-all">
+          <Plus size={48} className="mb-2" />
+          <p className="font-black uppercase text-sm">Nuevo Evento / Montaje</p>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex h-screen bg-slate-100 overflow-hidden font-sans">
+      {/* Sidebar minimalista */}
+      <aside className="w-20 bg-slate-900 flex flex-col items-center py-10 text-white">
+        <div className="mb-10 text-blue-400"><Truck size={32} /></div>
+        <nav className="flex flex-col gap-6">
+          <button onClick={() => setView('dashboard')} className={`p-3 rounded-xl ${view === 'dashboard' ? 'bg-blue-600' : 'hover:bg-slate-800'}`}>
+            <ClipboardList size={24}/>
+          </button>
+          <button className="p-3 rounded-xl text-slate-600 cursor-not-allowed"><Package size={24}/></button>
+          <button className="p-3 rounded-xl text-slate-600 cursor-not-allowed"><Users size={24}/></button>
+        </nav>
+      </aside>
+
+      {/* Main Area */}
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {view === 'dashboard' && <Dashboard />}
+        
+        {view === 'logistic_management' && currentOrder && (
+          <div className="p-8 flex-1 overflow-auto bg-slate-50">
+            <button onClick={() => setView('dashboard')} className="mb-6 flex items-center gap-2 text-slate-500 font-bold hover:text-slate-900 transition-colors">
+              <ArrowLeft size={20} /> Volver al Resumen de Eventos
+            </button>
+            <LogisticManagement order={currentOrder} />
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
